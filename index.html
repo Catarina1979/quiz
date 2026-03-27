@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Tríade Hormonal | Catarina Veiga</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+  :root{--cream:#F9F5EF;--warm:#FDFAF6;--terra:#C4724A;--terra-l:#E8956D;--deep:#1C1915;--muted:#7A6E65;--border:#E2D9CF;--green:#4A6741;--gold:#B8960C;--shadow:rgba(28,25,21,0.08);}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--deep);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+  .container{width:100%;max-width:620px;}
+  .hidden{display:none!important;}
+  .card{background:var(--warm);border-radius:20px;border:1px solid var(--border);box-shadow:0 8px 40px var(--shadow);}
+  .intro{padding:52px 36px;text-align:center;}
+  .tag{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);background:rgba(196,114,74,.08);padding:6px 14px;border-radius:20px;margin-bottom:24px;}
+  .intro h1{font-family:'Playfair Display',serif;font-size:clamp(24px,5vw,36px);line-height:1.2;margin-bottom:16px;}
+  .intro h1 em{font-style:italic;color:var(--terra);}
+  .intro p{font-size:15px;line-height:1.75;color:var(--muted);max-width:420px;margin:0 auto 28px;}
+  .pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:32px;}
+  .pill{font-size:12px;padding:5px 12px;border-radius:20px;font-weight:500;}
+  .pill-gold{background:rgba(184,150,12,.1);color:var(--gold);}
+  .pill-terra{background:rgba(196,114,74,.1);color:var(--terra);}
+  .pill-green{background:rgba(74,103,65,.1);color:var(--green);}
+  .btn-primary{background:var(--terra);color:white;border:none;padding:16px 40px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:all .2s;}
+  .btn-primary:hover{background:#B3623A;transform:translateY(-1px);box-shadow:0 6px 20px rgba(196,114,74,.3);}
+  .progress-wrap{margin-bottom:24px;}
+  .progress-meta{display:flex;justify-content:space-between;margin-bottom:8px;}
+  .progress-label{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.04em;}
+  .progress-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--terra);border-radius:4px;transition:width .4s ease;}
+  .question-card{padding:36px 32px;animation:slideIn .3s ease;}
+  @keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:20px;margin-bottom:20px;}
+  .b-insulina{background:rgba(184,150,12,.1);color:var(--gold);}
+  .b-cortisol{background:rgba(196,114,74,.1);color:var(--terra);}
+  .b-tiroide{background:rgba(74,103,65,.1);color:var(--green);}
+  .b-geral{background:rgba(28,25,21,.06);color:var(--muted);}
+  .q-text{font-family:'Playfair Display',serif;font-size:clamp(17px,3.5vw,21px);line-height:1.45;margin-bottom:24px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;transition:all .15s;background:white;text-align:left;}
+  .option:hover{border-color:var(--terra-l);background:rgba(196,114,74,.03);}
+  .option.selected{border-color:var(--terra);background:rgba(196,114,74,.05);}
+  .option-circle{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .option.selected .option-circle{border-color:var(--terra);background:var(--terra);}
+  .option.selected .option-circle::after{content:'';width:8px;height:8px;border-radius:50%;background:white;}
+  .option-text{font-size:14px;line-height:1.55;color:var(--deep);}
+  .btn-next{width:100%;margin-top:20px;background:var(--deep);color:white;border:none;padding:15px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:all .2s;opacity:.35;pointer-events:none;}
+  .btn-next.active{opacity:1;pointer-events:all;}
+  .btn-next.active:hover{background:#2E2A25;transform:translateY(-1px);}
+  .result-card{padding:40px 32px;animation:slideIn .4s ease;}
+  .result-header{text-align:center;margin-bottom:28px;}
+  .result-icon{font-size:48px;margin-bottom:12px;}
+  .result-type{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);font-weight:500;margin-bottom:8px;}
+  .result-title{font-family:'Playfair Display',serif;font-size:clamp(20px,4vw,28px);line-height:1.25;margin-bottom:12px;}
+  .result-desc{font-size:14px;line-height:1.7;color:var(--muted);}
+  .score-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:24px 0;}
+  .score-item{text-align:center;padding:16px 8px;border-radius:12px;border:1.5px solid var(--border);background:white;}
+  .score-item.hi-gold{border-color:var(--gold);background:rgba(184,150,12,.05);}
+  .score-item.hi-terra{border-color:var(--terra);background:rgba(196,114,74,.05);}
+  .score-item.hi-green{border-color:var(--green);background:rgba(74,103,65,.05);}
+  .score-hn{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+  .score-val{font-family:'Playfair Display',serif;font-size:26px;font-weight:600;color:var(--deep);}
+  .hi-gold .score-val{color:var(--gold);}
+  .hi-terra .score-val{color:var(--terra);}
+  .hi-green .score-val{color:var(--green);}
+  .email-gate{margin-top:24px;padding:22px;background:rgba(196,114,74,.05);border:1px solid rgba(196,114,74,.18);border-radius:14px;}
+  .email-gate h3{font-family:'Playfair Display',serif;font-size:17px;margin-bottom:8px;}
+  .email-gate p{font-size:13px;line-height:1.6;color:var(--muted);margin-bottom:16px;}
+  .email-row{display:flex;gap:8px;}
+  .email-input{flex:1;padding:13px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--deep);background:white;outline:none;transition:border .15s;}
+  .email-input:focus{border-color:var(--terra);}
+  .btn-pdf{background:var(--terra);color:white;border:none;padding:13px 20px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;}
+  .btn-pdf:hover{background:#B3623A;}
+  .btn-pdf:disabled{opacity:.5;cursor:not-allowed;}
+  .privacy-note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
+  .cta-box{margin-top:18px;padding:20px;background:var(--deep);border-radius:14px;text-align:center;}
+  .cta-box p{font-size:13px;line-height:1.6;color:rgba(255,255,255,.6);margin-bottom:14px;}
+  .btn-cta{background:var(--terra);color:white;border:none;padding:13px 28px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;}
+  .btn-cta:hover{background:var(--terra-l);}
+  .btn-restart{display:block;margin:14px auto 0;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- INTRO -->
+  <div id="s-intro" class="card intro">
+    <div class="tag">Catarina Veiga · Medicina Funcional</div>
+    <h1>A tua perda de peso<br>tem um <em>bloqueio hormonal?</em></h1>
+    <p>Insulina, cortisol e tiróide formam a tríade que regula o teu metabolismo. 9 perguntas para perceberes o teu padrão.</p>
+    <div class="pills">
+      <span class="pill pill-gold">Insulina</span>
+      <span class="pill pill-terra">Cortisol</span>
+      <span class="pill pill-green">Tiróide</span>
+    </div>
+    <button class="btn-primary" onclick="start()">Fazer o teste gratuito →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="s-quiz" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span class="progress-label" id="p-label">Pergunta 1 de 9</span>
+        <span class="progress-label" id="p-pct">11%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="p-fill" style="width:11%"></div></div>
+    </div>
+    <div class="card question-card" id="q-card">
+      <div id="q-badge" class="badge b-geral"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="q-options"></div>
+      <button class="btn-next" id="btn-next" onclick="next()">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="s-result" class="hidden">
+    <div class="card result-card">
+      <div class="result-header">
+        <div class="result-icon" id="r-icon"></div>
+        <div class="result-type">O teu perfil hormonal</div>
+        <div class="result-title" id="r-title"></div>
+        <div class="result-desc" id="r-desc"></div>
+      </div>
+      <div class="score-grid" id="r-scores"></div>
+      <div class="email-gate">
+        <h3>Recebe o teu relatório completo</h3>
+        <p>Um PDF único com a interpretação dos 3 perfis ordenados pelo teu resultado — com análises relevantes, primeiros passos e notas clínicas.</p>
+        <div class="email-row">
+          <input class="email-input" id="email-input" type="email" placeholder="O teu email" />
+          <button class="btn-pdf" id="btn-pdf" onclick="generatePDF()">Receber PDF</button>
+        </div>
+        <div class="privacy-note">🔒 Os teus dados são confidenciais. Nunca partilhados nem usados para publicidade ou qualquer outro fim comercial.</div>
+      </div>
+      <div class="cta-box">
+        <p>Queres perceber o teu quadro completo com análises e plano personalizado?</p>
+        <button class="btn-cta" onclick="window.open('https://catarinaveigaagendamento.as.me/?appointmentType=51531739','_blank')">Marcar consulta →</button>
+      </div>
+      <button class="btn-restart" onclick="restart()">Refazer o teste</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const _sb=window.supabase.createClient(
+  'https://ujysejmzbotrlsypmpwd.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqeXNlam16Ym90cmxzeXBtcHdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5MjUzNTMsImV4cCI6MjA4NzUwMTM1M30.VfD0-_ICq1Hv-fcOvyQPYsimrfXmIt-T6UDTNCygAz8'
+);
+
+const Q=[
+  {cat:"geral",label:"Sintomas gerais",text:"Quando tens dificuldade em perder peso, o que acontece mais frequentemente?",opts:[
+    {t:"Perco peso a princípio mas paro logo — mesmo a fazer dieta.",s:{i:2,c:0,t:1}},
+    {t:"O corpo simplesmente não responde, independentemente do que faça.",s:{i:0,c:1,t:3}},
+    {t:"Perco facilmente nos primeiros dias e depois sobe tudo de volta com stress ou má noite.",s:{i:0,c:3,t:0}},
+    {t:"Parece que ganho peso só de olhar para hidratos — mesmo pouca quantidade.",s:{i:3,c:1,t:0}}
+  ]},
+  {cat:"insulina",label:"Insulina",text:"Como é a tua fome ao longo do dia?",opts:[
+    {t:"Constante. Nunca me sinto realmente satisfeita, mesmo depois de comer.",s:{i:3,c:1,t:0}},
+    {t:"Pouca fome de manhã, mas à tarde/noite torno-me outra pessoa.",s:{i:2,c:2,t:0}},
+    {t:"Fome a horas certas, mas fadiga enorme depois de comer.",s:{i:1,c:0,t:2}},
+    {t:"Fome irregular — às vezes esqueço-me de comer e nem dou por falta.",s:{i:0,c:2,t:1}}
+  ]},
+  {cat:"insulina",label:"Insulina",text:"O que acontece depois de comeres hidratos (pão, arroz, fruta, doces)?",opts:[
+    {t:"Sinto energia por pouco tempo e depois colapso — preciso de mais doce ou café.",s:{i:3,c:0,t:0}},
+    {t:"Nada de especial, mas acumulo gordura facilmente na zona abdominal.",s:{i:2,c:1,t:0}},
+    {t:"Fico com sono e lentidão, independentemente da quantidade.",s:{i:1,c:0,t:2}},
+    {t:"Não noto diferença — o problema é que não consigo perder seja o que for.",s:{i:0,c:1,t:3}}
+  ]},
+  {cat:"cortisol",label:"Cortisol",text:"Como descrives o teu nível de stress no dia-a-dia?",opts:[
+    {t:"Elevado há meses ou anos. Mesmo quando 'descanso', o meu cérebro não para.",s:{i:0,c:3,t:0}},
+    {t:"Moderado, mas noto que o peso sobe claramente em semanas mais stressantes.",s:{i:1,c:2,t:0}},
+    {t:"Não me sinto stressada, mas estou sempre cansada — um cansaço que não passa.",s:{i:0,c:0,t:3}},
+    {t:"Fluctua muito. Quando como mal sob stress, o peso dispara.",s:{i:2,c:1,t:0}}
+  ]},
+  {cat:"cortisol",label:"Cortisol",text:"Como é o teu sono?",opts:[
+    {t:"Adormeço bem mas acordo a meio da noite — às vezes com o coração acelerado.",s:{i:0,c:3,t:0}},
+    {t:"Difícil adormecer. A cabeça não pára mesmo quando o corpo está exausto.",s:{i:0,c:3,t:0}},
+    {t:"Durmo horas mas acordo esgotada — como se não tivesse dormido.",s:{i:0,c:1,t:3}},
+    {t:"Durmo bem, mas em noites mal dormidas retenho mais líquidos e incho.",s:{i:1,c:2,t:0}}
+  ]},
+  {cat:"cortisol",label:"Cortisol",text:"Tens cravings — desejos intensos de determinados alimentos?",opts:[
+    {t:"Sim, açúcar e hidratos. Quase irresistível ao fim do dia ou sob stress.",s:{i:1,c:3,t:0}},
+    {t:"Sim, açúcar a toda a hora. O meu corpo parece exigir combustível constante.",s:{i:3,c:1,t:0}},
+    {t:"Pouco. Às vezes falta-me apetite, sobretudo de manhã.",s:{i:0,c:1,t:2}},
+    {t:"Prefiro salgado a doce quando tenho cravings.",s:{i:0,c:2,t:1}}
+  ]},
+  {cat:"tiroide",label:"Tiróide",text:"Como é a tua energia ao longo do dia?",opts:[
+    {t:"Baixa desde manhã. Acordo já cansada e preciso de café para funcionar.",s:{i:0,c:1,t:3}},
+    {t:"Boa de manhã, colapso a meio da tarde — preciso de comer para recuperar.",s:{i:3,c:0,t:0}},
+    {t:"Boa durante o dia, mas à noite estou agitada e com dificuldade em acalmar.",s:{i:0,c:3,t:0}},
+    {t:"Razoável mas inconsistente — depende do stress, do ciclo, da semana.",s:{i:1,c:1,t:1}}
+  ]},
+  {cat:"tiroide",label:"Tiróide",text:"Tens algum destes sintomas físicos com frequência?",opts:[
+    {t:"Pele seca, cabelo a cair, unhas frágeis, sensação de frio constante.",s:{i:0,c:0,t:3}},
+    {t:"Inchaço e retenção de líquidos, especialmente no rosto ao acordar.",s:{i:1,c:1,t:2}},
+    {t:"Acne hormonal, manchas escuras na pele, pelos em zonas indesejadas.",s:{i:3,c:0,t:0}},
+    {t:"Dores musculares, tensão no pescoço e ombros, dores de cabeça frequentes.",s:{i:0,c:3,t:0}}
+  ]},
+  {cat:"geral",label:"Historial",text:"Já fizeste análises e o médico disse que 'está tudo normal'?",opts:[
+    {t:"Sim — mas continuo com todos os sintomas. Sinto que algo está errado.",s:{i:1,c:1,t:2}},
+    {t:"Sim, mas nunca me pediram insulina em jejum, cortisol ou painel tiroideu completo.",s:{i:1,c:1,t:2}},
+    {t:"Nunca fiz análises direcionadas para estas hormonas.",s:{i:1,c:1,t:1}},
+    {t:"Tenho diagnóstico mas não controlo bem.",s:{i:2,c:1,t:2}}
+  ]}
+];
+
+const P={
+  i:{name:'Insulina',label:'Resistência à Insulina',color:[184,150,12],icon:'◆',
+    summary:'O teu metabolismo está em modo de armazenamento. Insulina cronicamente elevada bloqueia a queima de gordura e alimenta os cravings — mesmo com dieta feita.',
+    detail:['A resistência à insulina ocorre quando as células deixam de responder eficazmente ao sinal da insulina. O pâncreas compensa produzindo cada vez mais — e esse excesso promove ativamente o armazenamento de gordura, especialmente abdominal.','Os picos de glicemia seguidos de queda rápida criam os cravings intensos de hidratos. A glicemia pode estar normal nas análises de rotina enquanto a insulina já está elevada há anos.'],
+    sinais:['Gordura abdominal teimosa mesmo com peso controlado','Cravings intensos de açúcar, sobretudo à tarde','Colapso de energia 1-2h após comer','Fome constante mesmo depois das refeições','Acne hormonal ou manchas escuras na pele'],
+    analises:[['Insulina em jejum','A glicemia pode estar normal enquanto a insulina já está elevada'],['HOMA-IR','Índice de resistência à insulina — glicemia + insulina em jejum'],['HbA1c','Média de glicemia dos últimos 3 meses'],['Triglicerídeos / HDL','Forte correlação com resistência à insulina']],
+    protocolo:['Começa a refeição por proteína e gordura — atrasa a absorção dos hidratos','Elimina bebidas açucaradas, incluindo sumos naturais','Caminha 10-15 min após as refeições principais','Prioriza o sono — uma má noite aumenta a resistência à insulina imediatamente','Substitui hidratos refinados por versões integrais em menor quantidade'],
+    mito:'É só uma questão de comer menos e mexer mais.',
+    verdade:'Resistência à insulina altera a forma como o corpo gere energia. A qualidade e a ordem dos alimentos importam tanto ou mais que a quantidade.'},
+  c:{name:'Cortisol',label:'Cortisol Cronicamente Elevado',color:[196,114,74],icon:'▲',
+    summary:'O teu corpo está em modo de sobrevivência há demasiado tempo. Cortisol alto bloqueia a queima de gordura, destrói o sono e alimenta os cravings.',
+    detail:['O cortisol segue um ritmo circadiano claro: alto de manhã, baixo à noite. Quando o stress é crónico, este ritmo quebra-se. Cortisol elevado eleva a glicemia, estimula a insulina e promove o armazenamento de gordura visceral.','Os adipócitos abdominais têm mais receptores de cortisol — por isso a gordura na barriga é o sinal mais visível. O cortisol alto à noite impede o sono reparador, aumentando mais o cortisol no dia seguinte.'],
+    sinais:['Dificuldade em adormecer ou acordar a meio da noite','Sensação de estar agitada e exausta ao mesmo tempo','Gordura abdominal mesmo com peso controlado noutras zonas','Cravings de açúcar ou sal sob stress','Ciclos menstruais irregulares em períodos de stress elevado'],
+    analises:[['Cortisol salivar x4','Avalia o ritmo ao longo do dia — mais informativo que análise pontual'],['DHEA-S','Marcador de reserva suprarrenal, frequentemente baixo'],['Cortisol urinário 24h','Produção total num dia completo'],['TSH + T3 livre','Cortisol alto suprime a conversão de T4 em T3']],
+    protocolo:['Hora de acordar consistente — ancora o ritmo circadiano','Luz natural nos primeiros 30 min após acordar','Sem café após as 14h — prolonga o pico de cortisol','Proteína e gordura no pequeno-almoço para estabilizar a glicemia','Exercício moderado em vez de intenso quando o cortisol está alto'],
+    mito:'Se me esforçar mais e dormir menos, o corpo adapta-se.',
+    verdade:'O corpo não se adapta ao stress crónico — descompensa. Privação de sono e sobrecarga elevam o cortisol, que bloqueia a queima de gordura e suprime a tiróide.'},
+  t:{name:'Tiróide',label:'Disfunção Tiroideia Subclínica',color:[74,103,65],icon:'●',
+    summary:'O acelerador do teu metabolismo está travado. Uma tiróide lenta — mesmo com valores normais nas análises — reduz o metabolismo basal e bloqueia a perda de peso.',
+    detail:['A tiróide regula o metabolismo de praticamente todas as células. Quando funciona abaixo do ideal, o corpo gasta menos energia em repouso — e mesmo com a mesma ingestão, acumula mais.','A disfunção subclínica é frequentemente perdida porque a TSH pode estar dentro do intervalo normal enquanto a conversão de T4 em T3 está comprometida. Hashimoto exige avaliação de anticorpos raramente pedidos na rotina.'],
+    sinais:['Fadiga que não melhora com sono — acordar já cansada','Sensação de frio constante','Cabelo a cair, sobrancelha exterior rala, pele seca','Obstipação ou trânsito intestinal muito lento','Brain fog — raciocínio mais lento, dificuldade de concentração'],
+    analises:[['TSH','Intervalo de referência amplo — sintomas existem com TSH entre 2.5-4.5'],['T3 livre','Forma ativa — raramente pedida nas análises de rotina'],['Anti-TPO + Anti-TG','Anticorpos de Hashimoto — essenciais para diagnóstico autoimune'],['Ferritina','Défice compromete a produção de hormonas tiroideas'],['Vitamina D + Selénio','Críticos para função tiroideia e modulação imune']],
+    protocolo:['Selénio: castanha-do-brasil (1-2/dia) é a fonte alimentar mais fácil','Corrige défice de ferro e ferritina, mesmo sem anemia','Reduz alimentos goitrogénicos crus em excesso (couve, soja) — cozinhados são seguros','Prioriza sono reparador — a regeneração tiroideia acontece à noite','Evita dietas muito restritivas — défice calórico severo suprime a tiróide'],
+    mito:'"As minhas análises estão normais, por isso a tiróide não é o problema."',
+    verdade:'Os intervalos de referência incluem pessoas com disfunção não diagnosticada. A avaliação correta combina sintomas, história clínica e painel completo — não apenas TSH.'}
+};
+
+let cur=0,sel=null,sc={i:0,c:0,t:0},fs={i:0,c:0,t:0};
+
+function start(){document.getElementById('s-intro').classList.add('hidden');document.getElementById('s-quiz').classList.remove('hidden');render();}
+
+function render(){
+  const q=Q[cur],tot=Q.length,pct=Math.round(((cur+1)/tot)*100);
+  document.getElementById('p-label').textContent=`Pergunta ${cur+1} de ${tot}`;
+  document.getElementById('p-pct').textContent=pct+'%';
+  document.getElementById('p-fill').style.width=pct+'%';
+  const b=document.getElementById('q-badge');b.textContent=q.label;b.className='badge b-'+q.cat;
+  document.getElementById('q-text').textContent=q.text;
+  const c=document.getElementById('q-options');c.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const d=document.createElement('div');d.className='option'+(sel===i?' selected':'');
+    d.innerHTML=`<div class="option-circle"><\/div><div class="option-text">${o.t}<\/div>`;
+    d.onclick=()=>{sel=i;render();};c.appendChild(d);
+  });
+  document.getElementById('btn-next').className='btn-next'+(sel!==null?' active':'');
+  const card=document.getElementById('q-card');card.style.animation='none';card.offsetHeight;card.style.animation='slideIn .3s ease';
+}
+
+function next(){
+  if(sel===null)return;
+  const s=Q[cur].opts[sel].s;sc.i+=s.i;sc.c+=s.c;sc.t+=s.t;
+  cur++;sel=null;
+  if(cur>=Q.length)result();else render();
+}
+
+function result(){
+  fs={...sc};
+  document.getElementById('s-quiz').classList.add('hidden');
+  document.getElementById('s-result').classList.remove('hidden');
+  const tot=sc.i+sc.c+sc.t||1;
+  const pi=Math.round((sc.i/tot)*100),pc=Math.round((sc.c/tot)*100),pt=Math.round((sc.t/tot)*100);
+  const dom=sc.i>=sc.c&&sc.i>=sc.t?'i':sc.c>=sc.t?'c':'t';
+  document.getElementById('r-icon').textContent=P[dom].icon;
+  document.getElementById('r-title').textContent=P[dom].label;
+  document.getElementById('r-desc').textContent=P[dom].summary;
+  const hiI=dom==='i'?'hi-gold':'',hiC=dom==='c'?'hi-terra':'',hiT=dom==='t'?'hi-green':'';
+  document.getElementById('r-scores').innerHTML=`
+    <div class="score-item ${hiI}"><div class="score-hn">Insulina<\/div><div class="score-val">${pi}%<\/div><\/div>
+    <div class="score-item ${hiC}"><div class="score-hn">Cortisol<\/div><div class="score-val">${pc}%<\/div><\/div>
+    <div class="score-item ${hiT}"><div class="score-hn">Tiróide<\/div><div class="score-val">${pt}%<\/div><\/div>`;
+}
+
+function generatePDF(){
+  const email=document.getElementById('email-input').value.trim();
+  if(!email||!email.includes('@')){alert('Introduz um email válido.');return;}
+  const btn=document.getElementById('btn-pdf');
+  btn.disabled=true;btn.textContent='A gerar...';
+
+  // ── Supabase: gravar lead (fire-and-forget) ──
+  const tot=fs.i+fs.c+fs.t||1;
+  const pi=Math.round((fs.i/tot)*100),pc=Math.round((fs.c/tot)*100),pt=Math.round((fs.t/tot)*100);
+  const domKey=fs.i>=fs.c&&fs.i>=fs.t?'i':fs.c>=fs.t?'c':'t';
+  const perfilMap={i:'insulina',c:'cortisol',t:'tiroide'};
+  const record={email:email,perfil_dominante:perfilMap[domKey],score_insulina:pi,score_cortisol:pc,score_tiroide:pt};
+
+  _sb.from('leads_quiz_triade').insert([record]).then(function(res){
+    if(res.error){console.warn('Supabase insert error:',res.error);}
+    else{
+      // Dispara email via edge function (fire-and-forget)
+      _sb.functions.invoke('send-emails',{body:{table:'leads_quiz_triade',record:record}}).catch(function(e){console.warn('Edge fn error:',e);});
+    }
+  }).catch(function(e){console.warn('Supabase error:',e);});
+
+  setTimeout(()=>{buildPDF();btn.disabled=false;btn.textContent='Receber PDF';},80);
+}
+
+function buildPDF(){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,M=18,CW=174;
+  const tot=fs.i+fs.c+fs.t||1;
+  const pcts={i:Math.round((fs.i/tot)*100),c:Math.round((fs.c/tot)*100),t:Math.round((fs.t/tot)*100)};
+  const order=['i','c','t'].sort((a,b)=>fs[b]-fs[a]);
+  const dom=order[0];
+  const dc=P[dom].color;
+
+  // ── CAPA ──
+  doc.setFillColor(249,245,239);doc.rect(0,0,W,H,'F');
+  doc.setFillColor(...dc);doc.rect(0,0,W,20,'F');
+  doc.setFillColor(...dc);doc.rect(0,H-14,W,14,'F');
+  doc.setFillColor(240,235,228);doc.circle(W/2,H/2-10,44,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','normal');
+  doc.text('CATARINA VEIGA · MEDICINA FUNCIONAL',W/2,12,{align:'center'});
+  doc.setTextColor(...dc);doc.setFontSize(30);doc.setFont('helvetica','bold');
+  doc.text(P[dom].icon,W/2,H/2-4,{align:'center'});
+  doc.setTextColor(...dc);doc.setFontSize(8);doc.setFont('helvetica','bold');
+  doc.text('RELATÓRIO DA TRÍADE HORMONAL',W/2,H/2+20,{align:'center'});
+  doc.setTextColor(28,25,21);doc.setFontSize(20);
+  doc.text('O teu perfil hormonal',W/2,H/2+32,{align:'center'});
+  doc.setTextColor(...dc);doc.setFontSize(13);
+  doc.text(P[dom].label,W/2,H/2+43,{align:'center'});
+  doc.setTextColor(122,110,101);doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text('Baseado nas tuas respostas ao quiz da Tríade Hormonal',W/2,H/2+54,{align:'center'});
+  doc.setFillColor(237,231,224);doc.roundedRect(M,H-52,CW,26,3,3,'F');
+  doc.setTextColor(122,110,101);doc.setFontSize(7);
+  doc.text('Este relatório é informativo e não constitui diagnóstico médico.',W/2,H-42,{align:'center'});
+  doc.text('Baseia-se nas respostas fornecidas e representa uma orientação geral — não um diagnóstico.',W/2,H-36,{align:'center'});
+  doc.text('Os teus dados são confidenciais. Nunca partilhados nem usados para fins comerciais ou publicitários.',W/2,H-30,{align:'center'});
+  doc.setTextColor(255,255,255);doc.setFontSize(7);
+  doc.text('catarinaveigas.com',W/2,H-5,{align:'center'});
+
+  // helpers
+  let y=0;
+  function newPage(tag){
+    doc.addPage();
+    doc.setFillColor(249,245,239);doc.rect(0,0,W,H,'F');
+    doc.setFillColor(...dc);doc.rect(0,0,3,H,'F');
+    y=16;
+    doc.setTextColor(...dc);doc.setFontSize(7);doc.setFont('helvetica','bold');
+    doc.text(tag.toUpperCase(),M+4,y);y+=4;
+    doc.setDrawColor(226,217,207);doc.setLineWidth(0.25);doc.line(M+4,y,W-M,y);y+=6;
+    footer();
+  }
+  function footer(){
+    doc.setDrawColor(220,212,204);doc.setLineWidth(0.2);doc.line(M+4,H-13,W-M,H-13);
+    doc.setTextColor(150,140,132);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text('Catarina Veiga · Medicina Funcional · Este relatório é informativo — não substitui diagnóstico ou consulta médica.',W/2,H-8,{align:'center'});
+    doc.text('Dados confidenciais. Nunca partilhados nem usados para fins comerciais ou publicitários.',W/2,H-4,{align:'center'});
+  }
+  function ck(n){if(y+n>H-16){newPage('Continuação');}}
+  function lbl(t){ck(10);doc.setTextColor(...dc);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text(t.toUpperCase(),M+4,y);y+=4;}
+  function h2(t){ck(9);doc.setTextColor(28,25,21);doc.setFontSize(13);doc.setFont('helvetica','bold');doc.text(t,M+4,y);y+=7;}
+  function body(t,col){
+    const c=col||[28,25,21];doc.setTextColor(...c);doc.setFontSize(9);doc.setFont('helvetica','normal');
+    const lines=doc.splitTextToSize(t,CW-2);ck(lines.length*5+2);doc.text(lines,M+4,y);y+=lines.length*5+2;
+  }
+  function bul(t){
+    doc.setTextColor(55,50,45);doc.setFontSize(9);doc.setFont('helvetica','normal');
+    const lines=doc.splitTextToSize('->  '+t,CW-10);ck(lines.length*5+2);doc.text(lines,M+8,y);y+=lines.length*5+2;
+  }
+  function tbl(rows){
+    const c1=CW*0.36,c2=CW*0.64;
+    rows.forEach((row,i)=>{
+      ck(8);
+      const bg=i===0?[237,230,220]:(i%2===0?[252,248,244]:[255,255,255]);
+      doc.setFillColor(...bg);doc.rect(M+4,y-5.5,c1+c2,8,'F');
+      doc.setDrawColor(226,217,207);doc.setLineWidth(0.2);doc.rect(M+4,y-5.5,c1+c2,8,'S');
+      doc.setFont('helvetica',i===0?'bold':'normal');doc.setFontSize(8);doc.setTextColor(28,25,21);
+      doc.text(row[0],M+6,y);
+      const l2=doc.splitTextToSize(row[1],c2-6);doc.text(l2[0],M+4+c1+3,y);
+      y+=8;
+    });y+=2;
+  }
+  function mvBox(mito,verdade){
+    ck(26);
+    const hw=(CW-2)/2;
+    doc.setFillColor(252,235,226);doc.roundedRect(M+4,y,hw,22,2,2,'F');
+    doc.setFillColor(232,242,230);doc.roundedRect(M+4+hw+2,y,hw,22,2,2,'F');
+    doc.setTextColor(160,80,40);doc.setFontSize(7);doc.setFont('helvetica','bold');
+    doc.text('O MITO',M+4+hw/2,y+5,{align:'center'});
+    doc.setTextColor(40,80,36);
+    doc.text('A REALIDADE CLÍNICA',M+4+hw+2+hw/2,y+5,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(60,30,10);
+    const lm=doc.splitTextToSize(mito,hw-4);doc.text(lm,M+4+hw/2,y+10,{align:'center'});
+    doc.setTextColor(20,50,18);
+    const lv=doc.splitTextToSize(verdade,hw-4);doc.text(lv,M+4+hw+2+hw/2,y+10,{align:'center'});
+    y+=26;
+  }
+
+  function drawProfile(key,isMain){
+    const p=P[key],pct2=pcts[key];
+    ck(18);
+    // Badge score + nome
+    doc.setFillColor(...p.color);doc.roundedRect(M+4,y-6,20,8,2,2,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text(`${pct2}%`,M+14,y,{align:'center'});
+    doc.setTextColor(...p.color);doc.setFontSize(isMain?12:10);
+    doc.text(p.label,M+28,y);
+    if(isMain){doc.setTextColor(150,140,130);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text('PERFIL DOMINANTE',W-M,y-3,{align:'right'});}
+    y+=5;
+    doc.setDrawColor(...p.color);doc.setLineWidth(0.4);doc.line(M+4,y,W-M,y);y+=4;
+    body(p.summary,[100,92,84]);y+=2;
+    if(isMain){
+      p.detail.forEach(d=>{body(d);y+=1;});y+=3;
+      lbl('Sinais que o teu corpo está a dar');p.sinais.forEach(s=>bul(s));y+=3;
+      lbl('Análises que valem a pena pedir');tbl([['Marcador','Porquê importa'],...p.analises]);y+=1;
+      lbl('Primeiros passos com base no teu perfil');p.protocolo.forEach(item=>bul(item));y+=4;
+      lbl('Mito vs Realidade');mvBox(p.mito,p.verdade);y+=4;
+    } else {
+      lbl('Sinais associados');p.sinais.slice(0,3).forEach(s=>bul(s));y+=2;
+      lbl('Análises a considerar');tbl([['Marcador','Porquê importa'],...p.analises.slice(0,2)]);y+=1;
+      lbl('1 passo concreto');bul(p.protocolo[0]);y+=4;
+    }
+    doc.setDrawColor(226,217,207);doc.setLineWidth(0.2);doc.line(M+4,y,W-M,y);y+=8;
+  }
+
+  // PÁG 2 — Scores
+  newPage('Os teus resultados');
+  h2('O teu padrão hormonal');
+  body('As percentagens abaixo mostram a distribuição dos teus sintomas pelos três eixos hormonais. O perfil mais alto é o que provavelmente está a ter maior impacto — mas raramente estes padrões existem de forma isolada.',[100,92,84]);
+  y+=4;
+  ck(26);
+  const bw=(CW-8)/3;
+  order.forEach((key,idx)=>{
+    const p=P[key],bx=M+4+(bw+4)*idx,isTop=idx===0;
+    if(isTop){doc.setFillColor(...p.color);}else{doc.setFillColor(245,241,236);}
+    doc.roundedRect(bx,y,bw,22,3,3,'F');
+    doc.setDrawColor(isTop?p.color[0]:220,isTop?p.color[1]:213,isTop?p.color[2]:205);
+    doc.setLineWidth(0.4);doc.roundedRect(bx,y,bw,22,3,3,'S');
+    doc.setTextColor(isTop?255:28,isTop?255:25,isTop?255:21);
+    doc.setFontSize(16);doc.setFont('helvetica','bold');
+    doc.text(`${pcts[key]}%`,bx+bw/2,y+13,{align:'center'});
+    doc.setFontSize(7);doc.setFont('helvetica','normal');
+    doc.text(p.name.toUpperCase(),bx+bw/2,y+19.5,{align:'center'});
+  });
+  y+=28;
+  ck(14);doc.setFillColor(237,231,224);doc.roundedRect(M+4,y,CW-4,13,2,2,'F');
+  doc.setTextColor(122,110,101);doc.setFontSize(7.5);doc.setFont('helvetica','normal');
+  const nl=doc.splitTextToSize('Nota: estas percentagens refletem a distribuição dos sintomas reportados nas tuas respostas, não um diagnóstico clínico. A confirmação exige avaliação médica e análises laboratoriais adequadas.',CW-12);
+  doc.text(nl,M+8,y+5);y+=16;
+
+  // PÁGs de perfil
+  order.forEach((key,idx)=>{
+    newPage(`Perfil ${idx+1} de 3 — ${P[key].name}`);
+    drawProfile(key,idx===0);
+  });
+
+  // PÁG FINAL — CTA
+  doc.addPage();
+  doc.setFillColor(28,25,21);doc.rect(0,0,W,H,'F');
+  doc.setFillColor(...dc);doc.rect(0,0,W,3,'F');
+  doc.setTextColor(...dc);doc.setFontSize(8);doc.setFont('helvetica','bold');
+  doc.text('CATARINA VEIGA · MEDICINA FUNCIONAL',W/2,20,{align:'center'});
+  doc.setTextColor(255,255,255);doc.setFontSize(20);
+  doc.text('Pronta para perceber',W/2,90,{align:'center'});
+  doc.text('o teu quadro completo?',W/2,102,{align:'center'});
+  doc.setTextColor(140,132,124);doc.setFontSize(9);doc.setFont('helvetica','normal');
+  const cl=doc.splitTextToSize('Na consulta de Medicina Funcional avaliamos a tríade completa — insulina, cortisol e tiróide — em função dos teus sintomas, história clínica e análises laboratoriais. Não tratamos números. Tratamos pessoas.',130);
+  doc.text(cl,W/2,118,{align:'center'});
+  doc.setFillColor(...dc);doc.roundedRect(W/2-38,145,76,14,6,6,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+  doc.text('Marcar consulta',W/2,154,{align:'center'});
+  doc.setTextColor(90,84,78);doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text('catarinaveigaagendamento.as.me',W/2,170,{align:'center'});
+  doc.setDrawColor(55,50,45);doc.setLineWidth(0.25);doc.line(M,195,W-M,195);
+  doc.setTextColor(80,74,68);doc.setFontSize(6.5);
+  doc.text('Este relatório é informativo e não constitui diagnóstico médico. Consulta sempre um profissional de saúde.',W/2,203,{align:'center'});
+  doc.text('Dados confidenciais — nunca partilhados nem usados para fins comerciais ou publicitários.',W/2,208,{align:'center'});
+
+  doc.save('relatorio-triada-hormonal-catarinaveigas.pdf');
+}
+
+function restart(){
+  cur=0;sel=null;sc={i:0,c:0,t:0};fs={i:0,c:0,t:0};
+  document.getElementById('s-result').classList.add('hidden');
+  document.getElementById('s-intro').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
